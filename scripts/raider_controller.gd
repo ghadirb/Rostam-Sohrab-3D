@@ -4,12 +4,14 @@ const MOVE_SPEED := 2.5
 const ATTACK_DISTANCE := 1.7
 const ATTACK_INTERVAL := 1.8
 const ATTACK_DAMAGE := 12
+const ATTACK_WINDUP := 0.34
 
 var target: Node3D
 var health := 2
 var attack_cooldown := 0.8
 var body_mesh: MeshInstance3D
 var weapon_mesh: MeshInstance3D
+var weapon_material: StandardMaterial3D
 var animation_time := 0.0
 
 func _ready() -> void:
@@ -66,7 +68,7 @@ func _ready() -> void:
 	weapon_mesh.mesh = weapon_shape
 	weapon_mesh.position = Vector3(0.52, 1.0, -0.10)
 	weapon_mesh.rotation.z = -0.18
-	var weapon_material := StandardMaterial3D.new()
+	weapon_material = StandardMaterial3D.new()
 	weapon_material.albedo_color = Color(0.62, 0.66, 0.68)
 	weapon_material.metallic = 0.72
 	weapon_material.roughness = 0.32
@@ -100,15 +102,24 @@ func _physics_process(delta: float) -> void:
 	body_mesh.rotation.z = lerp_angle(body_mesh.rotation.z, sin(animation_time * 8.0) * 0.06 if is_moving else 0.0, delta * 9.0)
 
 func _attack_target() -> void:
-	var tween := create_tween()
-	tween.tween_property(body_mesh, "position:z", 0.28, 0.12)
-	tween.tween_property(body_mesh, "position:z", 0.0, 0.18)
+	# A red blade telegraph gives the player a readable dodge window.
+	weapon_material.emission_enabled = true
+	weapon_material.emission = Color(1.0, 0.10, 0.025)
+	weapon_material.emission_energy_multiplier = 1.7
+	await get_tree().create_timer(ATTACK_WINDUP).timeout
+	if not is_inside_tree() or health <= 0:
+		return
+	var body_tween := create_tween()
+	body_tween.tween_property(body_mesh, "position:z", 0.28, 0.12)
+	body_tween.tween_property(body_mesh, "position:z", 0.0, 0.18)
 	var weapon_tween := create_tween()
 	weapon_tween.tween_property(weapon_mesh, "rotation:z", -0.9, 0.12)
 	weapon_tween.tween_property(weapon_mesh, "rotation:z", -0.18, 0.20)
-	await get_tree().create_timer(0.22).timeout
-	if is_instance_valid(target) and global_position.distance_to(target.global_position) <= ATTACK_DISTANCE + 0.35:
+	await get_tree().create_timer(0.16).timeout
+	if is_inside_tree() and is_instance_valid(target) and global_position.distance_to(target.global_position) <= ATTACK_DISTANCE + 0.35:
 		target.call("take_damage", ATTACK_DAMAGE)
+	if is_instance_valid(weapon_material):
+		weapon_material.emission_enabled = false
 
 func take_damage(amount: int) -> void:
 	if health <= 0:
