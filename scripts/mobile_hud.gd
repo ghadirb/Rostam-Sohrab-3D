@@ -12,7 +12,7 @@ var restart_button: Button
 func _ready() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_PASS
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	_add_action_button(root, "ضربه", Vector2(-188, -92), "attack_pressed", Color(0.48, 0.12, 0.08))
 	_add_action_button(root, "پرش", Vector2(-98, -174), "jump_pressed", Color(0.16, 0.28, 0.38))
@@ -66,7 +66,7 @@ func _add_move_pad(root: Control) -> void:
 	pad.anchor_top = 1.0
 	pad.anchor_bottom = 1.0
 	pad.size = Vector2(184, 184)
-	pad.mouse_filter = Control.MOUSE_FILTER_PASS
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(pad)
 	var positions := [
 		["▲", Vector2(62, 0), "move_forward"],
