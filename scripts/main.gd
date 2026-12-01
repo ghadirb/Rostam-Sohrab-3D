@@ -20,6 +20,7 @@ var camp_fire_light: OmniLight3D
 var camp_flame: MeshInstance3D
 var ambience_time := 0.0
 var message_timer := 0.0
+var title_overlay: Control
 
 func _ready() -> void:
 	_build_atmosphere()
@@ -32,6 +33,7 @@ func _ready() -> void:
 	player.connect("attack_hit", Callable(self, "_on_player_attack_hit"))
 	_spawn_raiders()
 	_build_hud()
+	_build_title_screen()
 	var saved_progress := ConfigFile.new()
 	if saved_progress.load("user://progress.cfg") == OK:
 		saved_chapter_complete = bool(saved_progress.get_value("story", "chapter_1_complete", false))
@@ -40,6 +42,80 @@ func _ready() -> void:
 	else:
 		_show_message("گذرگاه گرگ‌سنگ | پیام‌رسان کاروان ناپدید شده است")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _build_title_screen() -> void:
+	# Keep the world visible as a cinematic backdrop, but do not start combat until Play is tapped.
+	player.set_physics_process(false)
+	for enemy in get_tree().get_nodes_in_group("raider"):
+		enemy.set_physics_process(false)
+	mobile_hud.visible = false
+	title_overlay = Control.new()
+	title_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(title_overlay)
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.025, 0.035, 0.055, 0.78)
+	title_overlay.add_child(shade)
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.position = Vector2(-260, -170)
+	panel.size = Vector2(520, 340)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.075, 0.09, 0.11, 0.96)
+	panel_style.border_color = Color(0.68, 0.43, 0.19, 0.95)
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(18)
+	panel_style.content_margin_left = 28
+	panel_style.content_margin_right = 28
+	panel_style.content_margin_top = 24
+	panel_style.content_margin_bottom = 24
+	panel.add_theme_stylebox_override("panel", panel_style)
+	title_overlay.add_child(panel)
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 18)
+	panel.add_child(column)
+	var title := Label.new()
+	title.text = "رُستَم و سُهراب"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 38)
+	title.add_theme_color_override("font_color", Color(0.96, 0.78, 0.46))
+	column.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "گذرگاه گرگ‌سنگ  |  فصل نخست"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 21)
+	subtitle.add_theme_color_override("font_color", Color(0.88, 0.84, 0.76))
+	column.add_child(subtitle)
+	var description := Label.new()
+	description.text = "در نقش رستم، راه گذرگاه را از دست راهزنان آزاد کن و سرنخ پهلوان جوان را بیاب."
+	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.add_theme_font_size_override("font_size", 17)
+	description.add_theme_color_override("font_color", Color(0.76, 0.77, 0.76))
+	column.add_child(description)
+	var start_button := Button.new()
+	start_button.text = "شروع ماجراجویی"
+	start_button.custom_minimum_size = Vector2(250, 58)
+	start_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	start_button.add_theme_font_size_override("font_size", 22)
+	start_button.pressed.connect(_start_game)
+	column.add_child(start_button)
+	var hint := Label.new()
+	hint.text = "حرکت، مبارزه و کشف رازهای شاهنامه"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 14)
+	hint.add_theme_color_override("font_color", Color(0.65, 0.64, 0.60))
+	column.add_child(hint)
+
+func _start_game() -> void:
+	if is_instance_valid(title_overlay):
+		title_overlay.queue_free()
+	player.set_physics_process(true)
+	for enemy in get_tree().get_nodes_in_group("raider"):
+		enemy.set_physics_process(true)
+	mobile_hud.visible = true
 
 func _process(delta: float) -> void:
 	ambience_time += delta
