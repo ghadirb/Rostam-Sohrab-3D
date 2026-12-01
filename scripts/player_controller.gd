@@ -50,7 +50,7 @@ func _build_character() -> void:
 	var leather := _material(Color(0.25, 0.105, 0.055))
 	var skin := _material(Color(0.56, 0.36, 0.24))
 	var bronze := _material(Color(0.58, 0.36, 0.13), 0.4, 0.65)
-	_add_capsule(model_root, 0.43, 0.72, Vector3(0, 1.05, 0), armor)
+	_add_capsule(model_root, 0.43, 1.0, Vector3(0, 1.05, 0), armor)
 	_add_sphere(model_root, 0.25, Vector3(0, 1.82, 0), skin)
 	_add_box(model_root, Vector3(0.72, 0.13, 0.42), Vector3(0, 1.58, 0), bronze)
 	left_arm_pivot = _make_pivot(model_root, Vector3(-0.49, 1.43, 0))
