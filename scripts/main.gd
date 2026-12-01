@@ -11,6 +11,7 @@ var player: CharacterBody3D
 var raiders_defeated := 0
 var raiders_cleared := false
 var clue_found := false
+var saved_chapter_complete := false
 var objective_label: Label
 var message_label: Label
 var mobile_hud: CanvasLayer
@@ -31,7 +32,13 @@ func _ready() -> void:
 	player.attack_hit.connect(_on_player_attack_hit)
 	_spawn_raiders()
 	_build_hud()
-	_show_message("گذرگاه گرگ‌سنگ | پیام‌رسان کاروان ناپدید شده است")
+	var saved_progress := ConfigFile.new()
+	if saved_progress.load("user://progress.cfg") == OK:
+		saved_chapter_complete = bool(saved_progress.get_value("story", "chapter_1_complete", false))
+	if saved_chapter_complete:
+		_show_message("پیشرفت فصل نخست از بازی قبلی ذخیره شده است؛ می‌توانی برای تمرین دوباره این فصل را بازی کنی.")
+	else:
+		_show_message("گذرگاه گرگ‌سنگ | پیام‌رسان کاروان ناپدید شده است")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _process(delta: float) -> void:
