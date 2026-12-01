@@ -16,6 +16,7 @@ This is an original adaptation, not a scene-by-scene reproduction of any modern 
 5. Defeat all three raiders to reveal the golden camp marker.
 6. Approach the marker and press E, or tap Examine on mobile, to reveal the engraved token and complete the chapter.
 7. Chapter completion is stored in user://progress.cfg; on a later launch the game acknowledges the saved completion while allowing the chapter to be replayed.
+8. After completion, press R or tap the on-screen Replay button to restart the chapter.
 
 ## Controls
 - Move: WASD / on-screen directional pad.
