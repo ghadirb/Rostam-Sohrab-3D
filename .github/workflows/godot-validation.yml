@@ -20,3 +20,14 @@ jobs:
         run: godot --headless --path . --editor --quit
       - name: Start main scene headlessly
         run: godot --headless --path . --quit-after 5
+      - name: Export Android debug APK
+        run: |
+          mkdir -p build/android
+          godot --headless --path . --export-debug "Android" build/android/Rostam-Sohrab-debug.apk
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: rostam-sohrab-android-debug
+          path: build/android/Rostam-Sohrab-debug.apk
+          if-no-files-found: error
+          retention-days: 14
