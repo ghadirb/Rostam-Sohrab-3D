@@ -50,9 +50,23 @@ func _build_character() -> void:
 	var leather := _material(Color(0.25, 0.105, 0.055))
 	var skin := _material(Color(0.56, 0.36, 0.24))
 	var bronze := _material(Color(0.58, 0.36, 0.13), 0.4, 0.65)
+	var steel := _material(Color(0.62, 0.68, 0.70), 0.28, 0.82)
+	var crimson := _material(Color(0.36, 0.055, 0.035), 0.82)
 	_add_capsule(model_root, 0.43, 1.0, Vector3(0, 1.05, 0), armor)
 	_add_sphere(model_root, 0.25, Vector3(0, 1.82, 0), skin)
+	_add_sphere(model_root, 0.17, Vector3(0, 1.68, -0.17), _material(Color(0.12, 0.075, 0.055)))
+	var helmet := _add_sphere(model_root, 0.29, Vector3(0, 2.00, 0.015), bronze)
+	helmet.scale = Vector3(1.08, 0.72, 1.12)
+	var crest := _add_capsule(model_root, 0.055, 0.52, Vector3(0, 2.27, 0.08), crimson)
+	crest.rotation.z = -0.22
 	_add_box(model_root, Vector3(0.72, 0.13, 0.42), Vector3(0, 1.58, 0), bronze)
+	_add_box(model_root, Vector3(0.62, 0.48, 0.08), Vector3(0, 1.18, -0.34), bronze)
+	_add_box(model_root, Vector3(0.08, 0.62, 0.06), Vector3(0, 1.18, -0.40), steel)
+	var shoulder_left := _add_sphere(model_root, 0.22, Vector3(-0.49, 1.48, 0), bronze)
+	shoulder_left.scale = Vector3(1.25, 0.72, 1.0)
+	var shoulder_right := _add_sphere(model_root, 0.22, Vector3(0.49, 1.48, 0), bronze)
+	shoulder_right.scale = Vector3(1.25, 0.72, 1.0)
+	_add_box(model_root, Vector3(0.72, 0.82, 0.07), Vector3(0, 1.08, 0.39), crimson)
 	left_arm_pivot = _make_pivot(model_root, Vector3(-0.49, 1.43, 0))
 	right_arm_pivot = _make_pivot(model_root, Vector3(0.49, 1.43, 0))
 	_add_box(left_arm_pivot, Vector3(0.22, 0.7, 0.18), Vector3(0, -0.30, 0), leather)
@@ -61,9 +75,25 @@ func _build_character() -> void:
 	right_leg_pivot = _make_pivot(model_root, Vector3(0.22, 0.82, 0))
 	_add_box(left_leg_pivot, Vector3(0.26, 0.82, 0.28), Vector3(0, -0.20, 0), leather)
 	_add_box(right_leg_pivot, Vector3(0.26, 0.82, 0.28), Vector3(0, -0.20, 0), leather)
-	_add_box(model_root, Vector3(0.66, 0.9, 0.06), Vector3(0, 1.05, 0.32), _material(Color(0.43, 0.075, 0.045)))
-	weapon = _add_box(right_arm_pivot, Vector3(0.09, 1.2, 0.12), Vector3(0.12, -0.58, -0.05), bronze)
+	_add_cylinder(left_arm_pivot, 0.35, 0.10, Vector3(-0.08, -0.22, -0.23), bronze, Vector3(PI / 2.0, 0, 0))
+	_add_cylinder(left_arm_pivot, 0.27, 0.115, Vector3(-0.08, -0.22, -0.29), crimson, Vector3(PI / 2.0, 0, 0))
+	weapon = _add_box(right_arm_pivot, Vector3(0.065, 0.92, 0.045), Vector3(0.12, -0.58, -0.05), steel)
 	weapon.rotation.z = -0.18
+	_add_box(right_arm_pivot, Vector3(0.24, 0.07, 0.07), Vector3(0.12, -0.61, -0.05), bronze)
+	_add_box(right_arm_pivot, Vector3(0.075, 0.22, 0.075), Vector3(0.12, -1.12, -0.05), leather)
+
+func _add_cylinder(parent: Node3D, radius: float, height: float, pos: Vector3, mat: Material, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	var item := MeshInstance3D.new()
+	item.mesh = mesh
+	item.material_override = mat
+	item.position = pos
+	item.rotation = rotation
+	parent.add_child(item)
+	return item
 
 func _make_pivot(parent: Node3D, pos: Vector3) -> Node3D:
 	var pivot := Node3D.new()
