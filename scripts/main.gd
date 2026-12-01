@@ -51,6 +51,7 @@ func _build_title_screen() -> void:
 	for enemy in get_tree().get_nodes_in_group("raider"):
 		enemy.set_physics_process(false)
 	mobile_hud.visible = false
+	_set_hud_visible(false)
 	title_layer = CanvasLayer.new()
 	title_layer.layer = 100
 	add_child(title_layer)
