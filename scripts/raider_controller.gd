@@ -1,9 +1,13 @@
 extends CharacterBody3D
 
+const MOVE_SPEED := 2.5
+const ATTACK_DISTANCE := 1.7
+const ATTACK_INTERVAL := 1.8
+const ATTACK_DAMAGE := 12
+
 var target: Node3D
 var health := 2
-var attack_cooldown := 0.0
-var hit_flash := 0.0
+var attack_cooldown := 0.8
 var body_mesh: MeshInstance3D
 
 func _ready() -> void:
@@ -37,35 +41,44 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
-	if hit_flash > 0.0:
-		hit_flash -= delta
-	if not is_instance_valid(target):
+	if not is_instance_valid(target) or health <= 0:
 		return
 	var offset := target.global_position - global_position
 	offset.y = 0
 	var distance := offset.length()
-	if distance > 1.65:
+	if distance > ATTACK_DISTANCE:
 		var direction := offset.normalized()
-		velocity.x = direction.x * 2.5
-		velocity.z = direction.z * 2.5
+		velocity.x = direction.x * MOVE_SPEED
+		velocity.z = direction.z * MOVE_SPEED
 		look_at(Vector3(target.global_position.x, global_position.y, target.global_position.z))
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 10.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)
-		if attack_cooldown <= 0.0:
-			attack_cooldown = 1.8
-			# Prototype telegraph: enemies pressure the player but do not yet deal damage.
+		look_at(Vector3(target.global_position.x, global_position.y, target.global_position.z))
+		if attack_cooldown <= 0.0 and target.has_method("take_damage"):
+			attack_cooldown = ATTACK_INTERVAL
+			_attack_target()
 	if not is_on_floor():
 		velocity.y -= 9.8 * delta
 	move_and_slide()
 
+func _attack_target() -> void:
+	var tween := create_tween()
+	tween.tween_property(body_mesh, "position:z", 0.28, 0.12)
+	tween.tween_property(body_mesh, "position:z", 0.0, 0.18)
+	await get_tree().create_timer(0.22).timeout
+	if is_instance_valid(target) and global_position.distance_to(target.global_position) <= ATTACK_DISTANCE + 0.35:
+		target.take_damage(ATTACK_DAMAGE)
+
 func take_damage(amount: int) -> void:
+	if health <= 0:
+		return
 	health -= amount
 	if health <= 0:
 		queue_free()
-	else:
-		var mat := body_mesh.material_override as StandardMaterial3D
-		mat.albedo_color = Color(0.65, 0.18, 0.1)
-		await get_tree().create_timer(0.18).timeout
-		if is_instance_valid(body_mesh):
-			mat.albedo_color = Color(0.27, 0.12, 0.075)
+		return
+	var mat := body_mesh.material_override as StandardMaterial3D
+	mat.albedo_color = Color(0.72, 0.2, 0.12)
+	await get_tree().create_timer(0.18).timeout
+	if is_instance_valid(body_mesh) and health > 0:
+		mat.albedo_color = Color(0.27, 0.12, 0.075)
