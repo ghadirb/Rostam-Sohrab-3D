@@ -21,6 +21,7 @@ var left_leg_pivot: Node3D
 var right_leg_pivot: Node3D
 var animation_time := 0.0
 var health_label: Label
+var health_bar: ProgressBar
 var attack_timer := 0.0
 var dodge_timer := 0.0
 var invulnerability_timer := 0.0
@@ -85,15 +86,32 @@ func _build_health_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	health_label = Label.new()
-	health_label.position = Vector2(22, 150)
-	health_label.add_theme_font_size_override("font_size", 20)
-	health_label.add_theme_color_override("font_color", Color(0.95, 0.42, 0.32))
+	health_label.position = Vector2(22, 142)
+	health_label.add_theme_font_size_override("font_size", 17)
+	health_label.add_theme_color_override("font_color", Color(0.95, 0.78, 0.62))
 	layer.add_child(health_label)
+	health_bar = ProgressBar.new()
+	health_bar.position = Vector2(22, 170)
+	health_bar.size = Vector2(210, 14)
+	health_bar.min_value = 0
+	health_bar.max_value = MAX_HEALTH
+	health_bar.show_percentage = false
+	var bar_background := StyleBoxFlat.new()
+	bar_background.bg_color = Color(0.12, 0.10, 0.09, 0.9)
+	bar_background.set_corner_radius_all(5)
+	var bar_fill := StyleBoxFlat.new()
+	bar_fill.bg_color = Color(0.68, 0.18, 0.10)
+	bar_fill.set_corner_radius_all(5)
+	health_bar.add_theme_stylebox_override("background", bar_background)
+	health_bar.add_theme_stylebox_override("fill", bar_fill)
+	layer.add_child(health_bar)
 	_update_health_hud()
 
 func _update_health_hud() -> void:
 	if is_instance_valid(health_label):
 		health_label.text = "جان رستم: %d / %d" % [health, MAX_HEALTH]
+	if is_instance_valid(health_bar):
+		health_bar.value = health
 
 func _material(color: Color, roughness := 0.82, metallic := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
