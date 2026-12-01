@@ -70,7 +70,7 @@ func _build_health_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	health_label = Label.new()
-	health_label.position = Vector2(22, 52)
+	health_label.position = Vector2(22, 150)
 	health_label.add_theme_font_size_override("font_size", 20)
 	health_label.add_theme_color_override("font_color", Color(0.95, 0.42, 0.32))
 	layer.add_child(health_label)
