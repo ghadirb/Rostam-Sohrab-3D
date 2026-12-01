@@ -10,6 +10,7 @@ var health := 2
 var attack_cooldown := 0.8
 var body_mesh: MeshInstance3D
 var weapon_mesh: MeshInstance3D
+var animation_time := 0.0
 
 func _ready() -> void:
 	add_to_group("raider")
@@ -94,11 +95,17 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= 9.8 * delta
 	move_and_slide()
+	animation_time += delta
+	var is_moving := Vector2(velocity.x, velocity.z).length() > 0.2
+	body_mesh.rotation.z = lerp_angle(body_mesh.rotation.z, sin(animation_time * 8.0) * 0.06 if is_moving else 0.0, delta * 9.0)
 
 func _attack_target() -> void:
 	var tween := create_tween()
 	tween.tween_property(body_mesh, "position:z", 0.28, 0.12)
 	tween.tween_property(body_mesh, "position:z", 0.0, 0.18)
+	var weapon_tween := create_tween()
+	weapon_tween.tween_property(weapon_mesh, "rotation:z", -0.9, 0.12)
+	weapon_tween.tween_property(weapon_mesh, "rotation:z", -0.18, 0.20)
 	await get_tree().create_timer(0.22).timeout
 	if is_instance_valid(target) and global_position.distance_to(target.global_position) <= ATTACK_DISTANCE + 0.35:
 		target.call("take_damage", ATTACK_DAMAGE)
