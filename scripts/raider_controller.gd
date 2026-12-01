@@ -74,6 +74,68 @@ func _ready() -> void:
 	weapon_material.roughness = 0.32
 	weapon_mesh.material_override = weapon_material
 	add_child(weapon_mesh)
+	# Layered raider silhouette: hood, scarf, shoulder guards, bracers and boots.
+	var leather := _make_material(Color(0.16, 0.075, 0.045), 0.9)
+	var dark_iron := _make_material(Color(0.20, 0.22, 0.22), 0.48, 0.65)
+	var cloth := _make_material(Color(0.42, 0.12, 0.055), 0.92)
+	var skin_detail := _make_material(Color(0.40, 0.24, 0.16))
+	_add_sphere(0.20, Vector3(-0.38, 1.42, 0.0), dark_iron, Vector3(1.25, 0.75, 1.0))
+	_add_sphere(0.20, Vector3(0.38, 1.42, 0.0), dark_iron, Vector3(1.25, 0.75, 1.0))
+	_add_capsule(0.105, 0.56, Vector3(-0.43, 1.04, 0.0), leather)
+	_add_capsule(0.105, 0.56, Vector3(0.43, 1.04, 0.0), leather)
+	_add_box(Vector3(0.25, 0.18, 0.22), Vector3(-0.43, 0.78, -0.015), dark_iron)
+	_add_box(Vector3(0.25, 0.18, 0.22), Vector3(0.43, 0.78, -0.015), dark_iron)
+	_add_capsule(0.14, 0.62, Vector3(-0.21, 0.30, 0.0), leather)
+	_add_capsule(0.14, 0.62, Vector3(0.21, 0.30, 0.0), leather)
+	_add_box(Vector3(0.30, 0.16, 0.40), Vector3(-0.21, 0.08, -0.06), dark_iron)
+	_add_box(Vector3(0.30, 0.16, 0.40), Vector3(0.21, 0.08, -0.06), dark_iron)
+	_add_box(Vector3(0.66, 0.20, 0.10), Vector3(0, 1.54, -0.30), cloth)
+	_add_box(Vector3(0.16, 0.30, 0.08), Vector3(-0.20, 1.22, -0.29), dark_iron)
+	_add_box(Vector3(0.16, 0.30, 0.08), Vector3(0.20, 1.22, -0.29), dark_iron)
+	_add_sphere(0.045, Vector3(-0.09, 1.79, -0.19), skin_detail)
+	_add_sphere(0.045, Vector3(0.09, 1.79, -0.19), skin_detail)
+	_add_box(Vector3(0.52, 0.09, 0.46), Vector3(0, 0.68, -0.01), dark_iron)
+	_add_box(Vector3(0.14, 0.16, 0.08), Vector3(0, 0.69, -0.25), cloth)
+
+func _make_material(color: Color, roughness := 0.85, metallic := 0.0) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	return material
+
+func _add_box(size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var item := MeshInstance3D.new()
+	item.mesh = mesh
+	item.position = pos
+	item.material_override = material
+	add_child(item)
+	return item
+
+func _add_sphere(radius: float, pos: Vector3, material: Material, item_scale := Vector3.ONE) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	var item := MeshInstance3D.new()
+	item.mesh = mesh
+	item.position = pos
+	item.scale = item_scale
+	item.material_override = material
+	add_child(item)
+	return item
+
+func _add_capsule(radius: float, height: float, pos: Vector3, material: Material) -> MeshInstance3D:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	var item := MeshInstance3D.new()
+	item.mesh = mesh
+	item.position = pos
+	item.material_override = material
+	add_child(item)
+	return item
 
 func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
