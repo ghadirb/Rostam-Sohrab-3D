@@ -18,7 +18,7 @@ func _ready() -> void:
 	player.name = "Rostam"
 	player.position = Vector3(0, 0.15, 13)
 	add_child(player)
-	player.attack_hit.connect(_on_player_attack_hit)
+	player.connect("attack_hit", Callable(self, "_on_player_attack_hit"))
 	_spawn_raiders()
 	_build_hud()
 	_show_message("گذرگاه گرگ‌سنگ | پیام‌رسان کاروان ناپدید شده است")
@@ -58,7 +58,7 @@ func _mat(color: Color, roughness := 0.9) -> StandardMaterial3D:
 	m.roughness = roughness
 	return m
 
-func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, collision := false) -> MeshInstance3D:
+func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	var instance := MeshInstance3D.new()
@@ -66,15 +66,6 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, colli
 	instance.material_override = material
 	instance.position = pos
 	parent.add_child(instance)
-	if collision:
-		var body := StaticBody3D.new()
-		body.position = pos
-		var shape := CollisionShape3D.new()
-		var box_shape := BoxShape3D.new()
-		box_shape.size = size
-		shape.shape = box_shape
-		body.add_child(shape)
-		add_child(body)
 	return instance
 
 func _build_landscape() -> void:
@@ -125,12 +116,10 @@ func _build_ruins_and_camp() -> void:
 	var stone := _mat(Color(0.48, 0.39, 0.29))
 	var dark_stone := _mat(Color(0.26, 0.23, 0.20))
 	var cloth := _mat(Color(0.42, 0.12, 0.075))
-	# Broken gate framing the route.
 	_box(self, Vector3(1.0, 5.2, 1.0), Vector3(-5.0, 2.5, -12.0), stone)
 	_box(self, Vector3(1.0, 5.2, 1.0), Vector3(5.0, 2.5, -12.0), stone)
 	_box(self, Vector3(11.0, 0.9, 1.2), Vector3(0, 5.0, -12.0), dark_stone)
 	_box(self, Vector3(0.6, 2.8, 0.5), Vector3(0, 1.2, -11.2), cloth)
-	# Distant camp, lit by a warm fire.
 	for x in [-7.0, 7.0]:
 		_box(self, Vector3(4.0, 0.18, 3.2), Vector3(x, 0.15, -29.0), cloth)
 		var pole := _box(self, Vector3(0.12, 2.8, 0.12), Vector3(x, 1.4, -29.0), dark_stone)
@@ -148,7 +137,6 @@ func _build_ruins_and_camp() -> void:
 	flame.material_override = _mat(Color(1.0, 0.30, 0.035), 0.4)
 	flame.position = Vector3(0, 0.5, -26)
 	add_child(flame)
-	# A marker for the missing courier's last known position.
 	var marker := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.48
@@ -197,9 +185,14 @@ func _build_hud() -> void:
 
 	var hud := MobileHUD.new()
 	layer.add_child(hud)
-	hud.attack_pressed.connect(func(): Input.action_press("attack"); await get_tree().create_timer(0.16).timeout; Input.action_release("attack"))
-	hud.jump_pressed.connect(func(): Input.action_press("jump"); await get_tree().create_timer(0.12).timeout; Input.action_release("jump"))
-	hud.dodge_pressed.connect(func(): Input.action_press("dodge"); await get_tree().create_timer(0.22).timeout; Input.action_release("dodge"))
+	hud.attack_pressed.connect(func(): _pulse_action("attack", 0.16))
+	hud.jump_pressed.connect(func(): _pulse_action("jump", 0.12))
+	hud.dodge_pressed.connect(func(): _pulse_action("dodge", 0.22))
+
+func _pulse_action(action: String, duration: float) -> void:
+	Input.action_press(action)
+	await get_tree().create_timer(duration).timeout
+	Input.action_release(action)
 
 func _on_player_attack_hit(enemy: Node) -> void:
 	if enemy.is_in_group("raider") and not enemy.is_queued_for_deletion():

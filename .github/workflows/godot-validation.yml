@@ -1,0 +1,22 @@
+name: Godot validation
+
+on:
+  push:
+    branches:
+      - main
+      - feature/**
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import and parse project
+        run: godot --headless --path . --editor --quit
+      - name: Start main scene headlessly
+        run: godot --headless --path . --quit-after 5
