@@ -9,6 +9,7 @@ var target: Node3D
 var health := 2
 var attack_cooldown := 0.8
 var body_mesh: MeshInstance3D
+var weapon_mesh: MeshInstance3D
 
 func _ready() -> void:
 	add_to_group("raider")
@@ -30,14 +31,46 @@ func _ready() -> void:
 	body_mesh.material_override = mat
 	body_mesh.position.y = 0.86
 	add_child(body_mesh)
+	var belt := MeshInstance3D.new()
+	var belt_mesh := BoxMesh.new()
+	belt_mesh.size = Vector3(0.78, 0.13, 0.44)
+	belt.mesh = belt_mesh
+	belt.position = Vector3(0, 0.70, -0.01)
+	var belt_material := StandardMaterial3D.new()
+	belt_material.albedo_color = Color(0.49, 0.25, 0.08)
+	belt.material_override = belt_material
+	add_child(belt)
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
 	head_mesh.radius = 0.22
 	head_mesh.height = 0.44
 	head.mesh = head_mesh
 	head.position.y = 1.78
-	head.material_override = mat
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.48, 0.30, 0.20)
+	head.material_override = skin
 	add_child(head)
+	var hood := MeshInstance3D.new()
+	var hood_mesh := SphereMesh.new()
+	hood_mesh.radius = 0.25
+	hood_mesh.height = 0.38
+	hood.mesh = hood_mesh
+	hood.scale = Vector3(1.1, 0.72, 1.05)
+	hood.position = Vector3(0, 1.91, 0.035)
+	hood.material_override = mat
+	add_child(hood)
+	weapon_mesh = MeshInstance3D.new()
+	var weapon_shape := BoxMesh.new()
+	weapon_shape.size = Vector3(0.07, 0.78, 0.06)
+	weapon_mesh.mesh = weapon_shape
+	weapon_mesh.position = Vector3(0.52, 1.0, -0.10)
+	weapon_mesh.rotation.z = -0.18
+	var weapon_material := StandardMaterial3D.new()
+	weapon_material.albedo_color = Color(0.62, 0.66, 0.68)
+	weapon_material.metallic = 0.72
+	weapon_material.roughness = 0.32
+	weapon_mesh.material_override = weapon_material
+	add_child(weapon_mesh)
 
 func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
