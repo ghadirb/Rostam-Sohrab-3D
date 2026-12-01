@@ -16,6 +16,14 @@ jobs:
       image: barichello/godot-ci:4.4.1
     steps:
       - uses: actions/checkout@v4
+      - name: Configure Android export environment
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config"
+          cp -a /root/.local/share/godot/export_templates/4.4.1.stable "$HOME/.local/share/godot/export_templates/"
+          cp -a /root/.config/godot "$HOME/.config/godot"
+          cp /root/debug.keystore "$HOME/debug.keystore"
+          chmod 600 "$HOME/debug.keystore"
+          sed -i "s#/root/debug.keystore#$HOME/debug.keystore#g" "$HOME/.config/godot/editor_settings-4.4.tres"
       - name: Import and parse project
         run: godot --headless --path . --editor --quit
       - name: Start main scene headlessly
