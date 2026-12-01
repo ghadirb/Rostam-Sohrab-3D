@@ -15,6 +15,7 @@ This is an original adaptation, not a scene-by-scene reproduction of any modern 
 4. Rostam has 100 health. When it reaches zero, he respawns at the pass entrance with full health.
 5. Defeat all three raiders to reveal the golden camp marker.
 6. Approach the marker and press E, or tap Examine on mobile, to reveal the engraved token and complete the chapter.
+7. Chapter completion is stored in user://progress.cfg; on a later launch the game acknowledges the saved completion while allowing the chapter to be replayed.
 
 ## Controls
 - Move: WASD / on-screen directional pad.
@@ -28,6 +29,7 @@ This is an original adaptation, not a scene-by-scene reproduction of any modern 
 - Visual pillars: ancient Iranian highland atmosphere; warm late-afternoon light; restrained, tactile materials.
 - Composition: a stone gate frames the route, distant campfire draws the eye, rock ridges form a natural arena.
 - Performance: procedural low-cost meshes for the first prototype; replace with optimized licensed or original assets after gameplay is validated.
+- Character blockout now has procedural limb motion for locomotion and a weapon-swing animation. The campfire light and flame use subtle time-based motion.
 
 ## Acceptance criteria
 - Third-person camera follows the player and rotates by mouse or touch drag.
@@ -36,14 +38,15 @@ This is an original adaptation, not a scene-by-scene reproduction of any modern 
 - Player health is visible and defeat triggers a respawn.
 - Objective counter updates and chapter completion requires examining the camp clue.
 - Touch controls include a contextual Examine button; keyboard remains available.
+- Chapter completion persists across launches.
 - Project opens with Godot 4.4+ using Compatibility renderer.
 
 ## Roadmap
 - Replace blockout characters with original rigged Rostam and raider models.
-- Add locomotion, attack, hit-reaction, dodge and death animations.
+- Replace procedural motion with authored animation clips and polished combat animation.
 - Add authored terrain, ruins, vegetation, particles, ambient audio, music and Persian voice acting.
-- Add a chapter transition and save/checkpoint system.
+- Add chapter transition and richer checkpoint/save slots.
 - Profile and tune on real Android devices; create signed Android export presets and APK/AAB only after device testing.
 
 ## Prototype limitations
-Current character meshes remain blockout proxies, not final realistic character models. There is no authored skeletal animation, voice acting, finished soundtrack, persistent save system, multi-chapter progression, or final Android export yet. The first chapter's combat and clue interaction are implemented in source, but balancing and touch-device testing remain necessary.
+Current character meshes remain blockout proxies, not final realistic character models. Procedural motion is not a substitute for skeletal animation. There is no voice acting, finished soundtrack, multi-chapter progression, or final Android export yet. The first chapter's combat, clue interaction and simple completion persistence are implemented in source, but balancing and touch-device testing remain necessary.
