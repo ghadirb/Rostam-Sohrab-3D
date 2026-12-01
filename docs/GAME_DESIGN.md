@@ -11,7 +11,7 @@ This is an original adaptation, not a scene-by-scene reproduction of any modern 
 ## Chapter 1 playable loop
 1. Reach the old gate and survive three raiders.
 2. Use melee attacks, jump and timed dodge windows.
-3. Raiders attack at close range and damage Rostam.
+3. Raiders approach and attack at close range. Their weapon glows red briefly before each strike, signalling a dodge opportunity.
 4. Rostam has 100 health. When it reaches zero, he respawns at the pass entrance with full health.
 5. Defeat all three raiders to reveal the golden camp marker.
 6. Approach the marker and press E, or tap Examine on mobile, to reveal the engraved token and complete the chapter.
@@ -23,19 +23,19 @@ This is an original adaptation, not a scene-by-scene reproduction of any modern 
 - Camera: right mouse drag / touch drag on the right half of the screen.
 - Attack: F / Attack button.
 - Jump: Space / Jump button.
-- Dodge: Shift / Dodge button. Dodge briefly grants invulnerability.
+- Dodge: Shift / Dodge button. Dodge briefly grants invulnerability; use it when an enemy blade flashes red.
 - Interact: E / Examine button (available after clearing the raiders).
 
 ## Visual direction
 - Visual pillars: ancient Iranian highland atmosphere; warm late-afternoon light; restrained, tactile materials.
 - Composition: a stone gate frames the route, distant campfire draws the eye, rock ridges form a natural arena.
 - Performance: procedural low-cost meshes for the first prototype; replace with optimized licensed or original assets after gameplay is validated.
-- Character blockout now has procedural limb motion for locomotion and a weapon-swing animation. The campfire light and flame use subtle time-based motion.
+- Character blockout now has procedural limb motion for locomotion and a weapon-swing animation. The campfire light and flame use subtle time-based motion. Raider weapons use a brief red emissive telegraph before attacks.
 
 ## Acceptance criteria
 - Third-person camera follows the player and rotates by mouse or touch drag.
 - Player can move, jump, dodge and attack.
-- Three enemies approach, attack at close range, and can be defeated.
+- Three enemies approach, telegraph their attacks, attack at close range, and can be defeated.
 - Player health is visible and defeat triggers a respawn.
 - Objective counter updates and chapter completion requires examining the camp clue.
 - Touch controls include a contextual Examine button; keyboard remains available.
