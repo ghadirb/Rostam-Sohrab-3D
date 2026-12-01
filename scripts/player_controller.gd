@@ -196,11 +196,11 @@ func _attack() -> void:
 	if attack_timer > 0.0 or health <= 0:
 		return
 	attack_timer = ATTACK_COOLDOWN
-	var original := right_arm_pivot.rotation.x
+	var original := weapon.rotation.z
 	var tween := create_tween()
-	tween.tween_property(right_arm_pivot, "rotation:x", original - 1.45, 0.12)
-	tween.tween_property(right_arm_pivot, "rotation:x", original + 0.25, 0.12)
-	tween.tween_property(right_arm_pivot, "rotation:x", original, 0.18)
+	tween.tween_property(weapon, "rotation:z", original + 1.75, 0.12)
+	tween.tween_property(weapon, "rotation:z", original - 0.25, 0.12)
+	tween.tween_property(weapon, "rotation:z", original, 0.18)
 	for enemy in get_tree().get_nodes_in_group("raider"):
 		if is_instance_valid(enemy) and global_position.distance_to(enemy.global_position) <= ATTACK_RANGE:
 			var to_enemy := (enemy.global_position - global_position).normalized()
