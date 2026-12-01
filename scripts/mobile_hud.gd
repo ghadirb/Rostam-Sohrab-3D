@@ -4,8 +4,10 @@ signal attack_pressed
 signal jump_pressed
 signal dodge_pressed
 signal interact_pressed
+signal restart_pressed
 
 var interact_button: Button
+var restart_button: Button
 
 func _ready() -> void:
 	var root := Control.new()
@@ -17,6 +19,11 @@ func _ready() -> void:
 	_add_action_button(root, "جا خالی", Vector2(-286, -178), "dodge_pressed", Color(0.28, 0.25, 0.16))
 	interact_button = _add_action_button(root, "بررسی", Vector2(-188, -258), "interact_pressed", Color(0.42, 0.31, 0.12))
 	interact_button.visible = false
+	restart_button = _add_action_button(root, "شروع دوباره", Vector2(-188, -340), "restart_pressed", Color(0.20, 0.34, 0.22))
+	restart_button.size = Vector2(118, 54)
+	restart_button.offset_left = -220
+	restart_button.offset_right = -102
+	restart_button.visible = false
 	_add_move_pad(root)
 
 func _add_action_button(root: Control, caption: String, offset: Vector2, signal_name: String, color: Color) -> Button:
@@ -47,6 +54,10 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, signal_
 func set_interact_visible(value: bool) -> void:
 	if is_instance_valid(interact_button):
 		interact_button.visible = value
+
+func set_restart_visible(value: bool) -> void:
+	if is_instance_valid(restart_button):
+		restart_button.visible = value
 
 func _add_move_pad(root: Control) -> void:
 	var pad := Control.new()
