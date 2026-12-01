@@ -15,6 +15,11 @@ var camera_pivot: Node3D
 var camera: Camera3D
 var model_root: Node3D
 var weapon: MeshInstance3D
+var left_arm_pivot: Node3D
+var right_arm_pivot: Node3D
+var left_leg_pivot: Node3D
+var right_leg_pivot: Node3D
+var animation_time := 0.0
 var health_label: Label
 var attack_timer := 0.0
 var dodge_timer := 0.0
@@ -47,13 +52,23 @@ func _build_character() -> void:
 	_add_capsule(model_root, 0.43, 0.72, Vector3(0, 1.05, 0), armor)
 	_add_sphere(model_root, 0.25, Vector3(0, 1.82, 0), skin)
 	_add_box(model_root, Vector3(0.72, 0.13, 0.42), Vector3(0, 1.58, 0), bronze)
-	_add_box(model_root, Vector3(0.22, 0.7, 0.18), Vector3(-0.49, 1.13, 0), leather)
-	_add_box(model_root, Vector3(0.22, 0.7, 0.18), Vector3(0.49, 1.13, 0), leather)
-	_add_box(model_root, Vector3(0.26, 0.82, 0.28), Vector3(-0.22, 0.42, 0), leather)
-	_add_box(model_root, Vector3(0.26, 0.82, 0.28), Vector3(0.22, 0.42, 0), leather)
+	left_arm_pivot = _make_pivot(model_root, Vector3(-0.49, 1.43, 0))
+	right_arm_pivot = _make_pivot(model_root, Vector3(0.49, 1.43, 0))
+	_add_box(left_arm_pivot, Vector3(0.22, 0.7, 0.18), Vector3(0, -0.30, 0), leather)
+	_add_box(right_arm_pivot, Vector3(0.22, 0.7, 0.18), Vector3(0, -0.30, 0), leather)
+	left_leg_pivot = _make_pivot(model_root, Vector3(-0.22, 0.82, 0))
+	right_leg_pivot = _make_pivot(model_root, Vector3(0.22, 0.82, 0))
+	_add_box(left_leg_pivot, Vector3(0.26, 0.82, 0.28), Vector3(0, -0.20, 0), leather)
+	_add_box(right_leg_pivot, Vector3(0.26, 0.82, 0.28), Vector3(0, -0.20, 0), leather)
 	_add_box(model_root, Vector3(0.66, 0.9, 0.06), Vector3(0, 1.05, 0.32), _material(Color(0.43, 0.075, 0.045)))
-	weapon = _add_box(model_root, Vector3(0.09, 1.2, 0.12), Vector3(0.72, 1.12, -0.08), bronze)
+	weapon = _add_box(right_arm_pivot, Vector3(0.09, 1.2, 0.12), Vector3(0.12, -0.58, -0.05), bronze)
 	weapon.rotation.z = -0.18
+
+func _make_pivot(parent: Node3D, pos: Vector3) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = pos
+	parent.add_child(pivot)
+	return pivot
 
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
@@ -163,15 +178,29 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("attack"):
 		_attack()
 	move_and_slide()
+	_animate_character(delta, direction.length() > 0.05)
+
+func _animate_character(delta: float, is_moving: bool) -> void:
+	animation_time += delta
+	var stride := sin(animation_time * 9.0) * 0.48 if is_moving and is_on_floor() else 0.0
+	left_leg_pivot.rotation.x = lerp_angle(left_leg_pivot.rotation.x, stride, delta * 12.0)
+	right_leg_pivot.rotation.x = lerp_angle(right_leg_pivot.rotation.x, -stride, delta * 12.0)
+	left_arm_pivot.rotation.x = lerp_angle(left_arm_pivot.rotation.x, -stride * 0.65, delta * 10.0)
+	if dodge_timer > 0.0:
+		right_arm_pivot.rotation.x = lerp_angle(right_arm_pivot.rotation.x, -0.9, delta * 16.0)
+	else:
+		right_arm_pivot.rotation.x = lerp_angle(right_arm_pivot.rotation.x, stride * 0.65, delta * 10.0)
+	model_root.position.y = lerpf(model_root.position.y, 0.045 if is_moving and is_on_floor() else 0.0, delta * 10.0)
 
 func _attack() -> void:
 	if attack_timer > 0.0 or health <= 0:
 		return
 	attack_timer = ATTACK_COOLDOWN
-	var original := weapon.rotation.z
+	var original := right_arm_pivot.rotation.x
 	var tween := create_tween()
-	tween.tween_property(weapon, "rotation:z", original + 1.8, 0.12)
-	tween.tween_property(weapon, "rotation:z", original, 0.22)
+	tween.tween_property(right_arm_pivot, "rotation:x", original - 1.45, 0.12)
+	tween.tween_property(right_arm_pivot, "rotation:x", original + 0.25, 0.12)
+	tween.tween_property(right_arm_pivot, "rotation:x", original, 0.18)
 	for enemy in get_tree().get_nodes_in_group("raider"):
 		if is_instance_valid(enemy) and global_position.distance_to(enemy.global_position) <= ATTACK_RANGE:
 			var to_enemy := (enemy.global_position - global_position).normalized()
