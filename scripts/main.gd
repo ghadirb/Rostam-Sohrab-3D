@@ -53,6 +53,8 @@ func _process(delta: float) -> void:
 			message_label.text = ""
 	if Input.is_action_just_pressed("interact"):
 		_try_interact()
+	if clue_found and Input.is_action_just_pressed("restart"):
+		_restart_chapter()
 
 func _build_atmosphere() -> void:
 	var world := WorldEnvironment.new()
@@ -227,7 +229,9 @@ func _build_hud() -> void:
 	mobile_hud.jump_pressed.connect(func(): _pulse_action("jump", 0.12))
 	mobile_hud.dodge_pressed.connect(func(): _pulse_action("dodge", 0.22))
 	mobile_hud.interact_pressed.connect(_try_interact)
+	mobile_hud.restart_pressed.connect(_restart_chapter)
 	mobile_hud.set_interact_visible(false)
+	mobile_hud.set_restart_visible(false)
 
 func _pulse_action(action: String, duration: float) -> void:
 	Input.action_press(action)
@@ -271,10 +275,14 @@ func _try_interact() -> void:
 	progress.save("user://progress.cfg")
 	objective_label.text = "فصل اول تکمیل شد  |  نشان سهراب پیدا شد"
 	mobile_hud.set_interact_visible(false)
+	mobile_hud.set_restart_visible(true)
 	_show_message("در میان خاکسترها، نشان پهلوانی جوان را یافتی. پشت آن نامی حک شده بود: سهراب. این سرنخ، آغاز سفری دشوار است.")
 	var marker_material := clue_marker.material_override as StandardMaterial3D
 	marker_material.emission_energy_multiplier = 0.0
 	clue_marker.visible = false
+
+func _restart_chapter() -> void:
+	get_tree().reload_current_scene()
 
 func _show_message(value: String) -> void:
 	if is_instance_valid(message_label):
