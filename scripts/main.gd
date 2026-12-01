@@ -15,6 +15,9 @@ var objective_label: Label
 var message_label: Label
 var mobile_hud: CanvasLayer
 var clue_marker: MeshInstance3D
+var camp_fire_light: OmniLight3D
+var camp_flame: MeshInstance3D
+var ambience_time := 0.0
 var message_timer := 0.0
 
 func _ready() -> void:
@@ -32,6 +35,11 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _process(delta: float) -> void:
+	ambience_time += delta
+	if is_instance_valid(camp_fire_light):
+		camp_fire_light.light_energy = 2.15 + sin(ambience_time * 8.0) * 0.22 + sin(ambience_time * 13.0) * 0.09
+	if is_instance_valid(camp_flame):
+		camp_flame.scale = Vector3(1.0, 1.0 + sin(ambience_time * 9.0) * 0.10, 1.0)
 	if message_timer > 0.0:
 		message_timer = maxf(0.0, message_timer - delta)
 		if message_timer == 0.0 and is_instance_valid(message_label) and not clue_found:
@@ -141,19 +149,19 @@ func _build_ruins_and_camp() -> void:
 		var pole := _box(self, Vector3(0.12, 2.8, 0.12), Vector3(x, 1.4, -29.0), dark_stone)
 		pole.rotation.z = 0.04
 
-	var fire := OmniLight3D.new()
-	fire.position = Vector3(0, 1.2, -26)
-	fire.light_color = Color(1.0, 0.34, 0.08)
-	fire.light_energy = 2.4
-	fire.omni_range = 9
-	add_child(fire)
-	var flame := MeshInstance3D.new()
+	camp_fire_light = OmniLight3D.new()
+	camp_fire_light.position = Vector3(0, 1.2, -26)
+	camp_fire_light.light_color = Color(1.0, 0.34, 0.08)
+	camp_fire_light.light_energy = 2.4
+	camp_fire_light.omni_range = 9
+	add_child(camp_fire_light)
+	camp_flame = MeshInstance3D.new()
 	var flame_mesh := SphereMesh.new()
 	flame_mesh.radius = 0.42
-	flame.mesh = flame_mesh
-	flame.material_override = _mat(Color(1.0, 0.30, 0.035), 0.4)
-	flame.position = Vector3(0, 0.5, -26)
-	add_child(flame)
+	camp_flame.mesh = flame_mesh
+	camp_flame.material_override = _mat(Color(1.0, 0.30, 0.035), 0.4)
+	camp_flame.position = Vector3(0, 0.5, -26)
+	add_child(camp_flame)
 
 	clue_marker = MeshInstance3D.new()
 	var torus := TorusMesh.new()
@@ -249,6 +257,10 @@ func _try_interact() -> void:
 		_show_message("به نشان طلایی کنار آتش نزدیک‌تر شو.")
 		return
 	clue_found = true
+	var progress := ConfigFile.new()
+	progress.set_value("story", "chapter_1_complete", true)
+	progress.set_value("story", "last_discovered_clue", "sohrab_token")
+	progress.save("user://progress.cfg")
 	objective_label.text = "فصل اول تکمیل شد  |  نشان سهراب پیدا شد"
 	mobile_hud.set_interact_visible(false)
 	_show_message("در میان خاکسترها، نشان پهلوانی جوان را یافتی. پشت آن نامی حک شده بود: سهراب. این سرنخ، آغاز سفری دشوار است.")
