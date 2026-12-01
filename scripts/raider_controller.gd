@@ -68,7 +68,7 @@ func _attack_target() -> void:
 	tween.tween_property(body_mesh, "position:z", 0.0, 0.18)
 	await get_tree().create_timer(0.22).timeout
 	if is_instance_valid(target) and global_position.distance_to(target.global_position) <= ATTACK_DISTANCE + 0.35:
-		target.take_damage(ATTACK_DAMAGE)
+		target.call("take_damage", ATTACK_DAMAGE)
 
 func take_damage(amount: int) -> void:
 	if health <= 0:
