@@ -1,0 +1,152 @@
+extends CharacterBody3D
+
+signal attack_hit(enemy: Node)
+
+const SPEED := 6.2
+const RUN_SPEED := 9.0
+const JUMP_VELOCITY := 5.2
+const ATTACK_RANGE := 2.8
+const ATTACK_COOLDOWN := 0.62
+
+var camera_pivot: Node3D
+var camera: Camera3D
+var model_root: Node3D
+var weapon: MeshInstance3D
+var attack_timer := 0.0
+var dodge_timer := 0.0
+var look_sensitivity := 0.004
+var touch_look_last := Vector2.ZERO
+
+func _ready() -> void:
+	add_to_group("player")
+	var collision := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.48
+	capsule.height = 1.85
+	collision.shape = capsule
+	collision.position.y = 0.92
+	add_child(collision)
+	_build_character()
+	_build_camera()
+	floor_snap_length = 0.25
+
+func _build_character() -> void:
+	model_root = Node3D.new()
+	model_root.position.y = 0.0
+	add_child(model_root)
+	var armor := _material(Color(0.24, 0.27, 0.28), 0.52, 0.7)
+	var leather := _material(Color(0.25, 0.105, 0.055))
+	var skin := _material(Color(0.56, 0.36, 0.24))
+	var bronze := _material(Color(0.58, 0.36, 0.13), 0.4, 0.65)
+	_add_capsule(model_root, 0.43, 0.72, Vector3(0, 1.05, 0), armor)
+	_add_sphere(model_root, 0.25, Vector3(0, 1.82, 0), skin)
+	_add_box(model_root, Vector3(0.72, 0.13, 0.42), Vector3(0, 1.58, 0), bronze)
+	_add_box(model_root, Vector3(0.22, 0.7, 0.18), Vector3(-0.49, 1.13, 0), leather)
+	_add_box(model_root, Vector3(0.22, 0.7, 0.18), Vector3(0.49, 1.13, 0), leather)
+	_add_box(model_root, Vector3(0.26, 0.82, 0.28), Vector3(-0.22, 0.42, 0), leather)
+	_add_box(model_root, Vector3(0.26, 0.82, 0.28), Vector3(0.22, 0.42, 0), leather)
+	_add_box(model_root, Vector3(0.66, 0.9, 0.06), Vector3(0, 1.05, 0.32), _material(Color(0.43, 0.075, 0.045)))
+	weapon = _add_box(model_root, Vector3(0.09, 1.2, 0.12), Vector3(0.72, 1.12, -0.08), bronze)
+	weapon.rotation.z = -0.18
+
+func _build_camera() -> void:
+	camera_pivot = Node3D.new()
+	camera_pivot.position = Vector3(0, 1.55, 0)
+	add_child(camera_pivot)
+	camera = Camera3D.new()
+	camera.position = Vector3(0, 1.0, 5.6)
+	camera.rotation_degrees.x = -9
+	camera.current = true
+	camera.fov = 72
+	camera_pivot.add_child(camera)
+
+func _material(color: Color, roughness := 0.82, metallic := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = roughness
+	m.metallic = metallic
+	return m
+
+func _add_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var item := MeshInstance3D.new()
+	item.mesh = mesh
+	item.material_override = mat
+	item.position = pos
+	parent.add_child(item)
+	return item
+
+func _add_sphere(parent: Node3D, radius: float, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	var item := MeshInstance3D.new()
+	item.mesh = mesh
+	item.material_override = mat
+	item.position = pos
+	parent.add_child(item)
+	return item
+
+func _add_capsule(parent: Node3D, radius: float, height: float, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	var item := MeshInstance3D.new()
+	item.mesh = mesh
+	item.material_override = mat
+	item.position = pos
+	parent.add_child(item)
+	return item
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed else Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		camera_pivot.rotation.y -= event.relative.x * look_sensitivity
+		camera.rotation.x = clamp(camera.rotation.x - event.relative.y * look_sensitivity, -0.75, 0.12)
+	elif event is InputEventScreenDrag and event.position.x > get_viewport().size.x * 0.42:
+		camera_pivot.rotation.y -= event.relative.x * look_sensitivity * 1.7
+		camera.rotation.x = clamp(camera.rotation.x - event.relative.y * look_sensitivity * 1.2, -0.75, 0.12)
+
+func _physics_process(delta: float) -> void:
+	attack_timer = maxf(0.0, attack_timer - delta)
+	dodge_timer = maxf(0.0, dodge_timer - delta)
+	if not is_on_floor():
+		velocity.y -= ProjectSettings.get_setting("physics/3d/default_gravity") * delta
+	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
+	var forward := -camera_pivot.global_basis.z
+	var right := camera_pivot.global_basis.x
+	var direction := (right * input_dir.x + forward * -input_dir.y).normalized()
+	var current_speed := RUN_SPEED if Input.is_action_pressed("dodge") else SPEED
+	if dodge_timer > 0.0:
+		current_speed = RUN_SPEED * 1.7
+	if direction.length() > 0.05:
+		velocity.x = direction.x * current_speed
+		velocity.z = direction.z * current_speed
+		var target_angle := atan2(direction.x, direction.z)
+		model_root.rotation.y = lerp_angle(model_root.rotation.y, target_angle, delta * 10.0)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, SPEED * 5.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, SPEED * 5.0 * delta)
+	if Input.is_action_just_pressed("jump") and is_on_floor():
+		velocity.y = JUMP_VELOCITY
+	if Input.is_action_just_pressed("dodge"):
+		dodge_timer = 0.28
+	if Input.is_action_just_pressed("attack"):
+		_attack()
+	move_and_slide()
+
+func _attack() -> void:
+	if attack_timer > 0.0:
+		return
+	attack_timer = ATTACK_COOLDOWN
+	var original := weapon.rotation.z
+	var tween := create_tween()
+	tween.tween_property(weapon, "rotation:z", original + 1.8, 0.12)
+	tween.tween_property(weapon, "rotation:z", original, 0.22)
+	for enemy in get_tree().get_nodes_in_group("raider"):
+		if is_instance_valid(enemy) and global_position.distance_to(enemy.global_position) <= ATTACK_RANGE:
+			var to_enemy := (enemy.global_position - global_position).normalized()
+			if Vector3.FORWARD.rotated(Vector3.UP, model_root.global_rotation.y).dot(to_enemy) > -0.2:
+				attack_hit.emit(enemy)
