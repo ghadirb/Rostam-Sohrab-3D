@@ -3,6 +3,9 @@ extends CanvasLayer
 signal attack_pressed
 signal jump_pressed
 signal dodge_pressed
+signal interact_pressed
+
+var interact_button: Button
 
 func _ready() -> void:
 	var root := Control.new()
@@ -12,9 +15,11 @@ func _ready() -> void:
 	_add_action_button(root, "ضربه", Vector2(-188, -92), "attack_pressed", Color(0.48, 0.12, 0.08))
 	_add_action_button(root, "پرش", Vector2(-98, -174), "jump_pressed", Color(0.16, 0.28, 0.38))
 	_add_action_button(root, "جا خالی", Vector2(-286, -178), "dodge_pressed", Color(0.28, 0.25, 0.16))
+	interact_button = _add_action_button(root, "بررسی", Vector2(-188, -258), "interact_pressed", Color(0.42, 0.31, 0.12))
+	interact_button.visible = false
 	_add_move_pad(root)
 
-func _add_action_button(root: Control, caption: String, offset: Vector2, signal_name: String, color: Color) -> void:
+func _add_action_button(root: Control, caption: String, offset: Vector2, signal_name: String, color: Color) -> Button:
 	var button := Button.new()
 	button.text = caption
 	button.size = Vector2(86, 64)
@@ -37,6 +42,11 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, signal_
 	button.add_theme_stylebox_override("pressed", style)
 	button.pressed.connect(func(): emit_signal(signal_name))
 	root.add_child(button)
+	return button
+
+func set_interact_visible(value: bool) -> void:
+	if is_instance_valid(interact_button):
+		interact_button.visible = value
 
 func _add_move_pad(root: Control) -> void:
 	var pad := Control.new()
