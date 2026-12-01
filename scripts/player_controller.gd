@@ -7,15 +7,20 @@ const RUN_SPEED := 9.0
 const JUMP_VELOCITY := 5.2
 const ATTACK_RANGE := 2.8
 const ATTACK_COOLDOWN := 0.62
+const MAX_HEALTH := 100
+const DODGE_INVULNERABILITY := 0.34
 
+var health := MAX_HEALTH
 var camera_pivot: Node3D
 var camera: Camera3D
 var model_root: Node3D
 var weapon: MeshInstance3D
+var health_label: Label
 var attack_timer := 0.0
 var dodge_timer := 0.0
+var invulnerability_timer := 0.0
 var look_sensitivity := 0.004
-var touch_look_last := Vector2.ZERO
+var spawn_position := Vector3(0, 0.15, 13)
 
 func _ready() -> void:
 	add_to_group("player")
@@ -28,6 +33,7 @@ func _ready() -> void:
 	add_child(collision)
 	_build_character()
 	_build_camera()
+	_build_health_hud()
 	floor_snap_length = 0.25
 
 func _build_character() -> void:
@@ -59,6 +65,20 @@ func _build_camera() -> void:
 	camera.current = true
 	camera.fov = 72
 	camera_pivot.add_child(camera)
+
+func _build_health_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	health_label = Label.new()
+	health_label.position = Vector2(22, 52)
+	health_label.add_theme_font_size_override("font_size", 20)
+	health_label.add_theme_color_override("font_color", Color(0.95, 0.42, 0.32))
+	layer.add_child(health_label)
+	_update_health_hud()
+
+func _update_health_hud() -> void:
+	if is_instance_valid(health_label):
+		health_label.text = "جان رستم: %d / %d" % [health, MAX_HEALTH]
 
 func _material(color: Color, roughness := 0.82, metallic := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -112,6 +132,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	attack_timer = maxf(0.0, attack_timer - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
+	invulnerability_timer = maxf(0.0, invulnerability_timer - delta)
+	if health <= 0:
+		velocity.x = move_toward(velocity.x, 0.0, SPEED * 5.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, SPEED * 5.0 * delta)
+		move_and_slide()
+		return
 	if not is_on_floor():
 		velocity.y -= ProjectSettings.get_setting("physics/3d/default_gravity") * delta
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
@@ -133,12 +159,13 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_VELOCITY
 	if Input.is_action_just_pressed("dodge"):
 		dodge_timer = 0.28
+		invulnerability_timer = maxf(invulnerability_timer, DODGE_INVULNERABILITY)
 	if Input.is_action_just_pressed("attack"):
 		_attack()
 	move_and_slide()
 
 func _attack() -> void:
-	if attack_timer > 0.0:
+	if attack_timer > 0.0 or health <= 0:
 		return
 	attack_timer = ATTACK_COOLDOWN
 	var original := weapon.rotation.z
@@ -150,3 +177,22 @@ func _attack() -> void:
 			var to_enemy := (enemy.global_position - global_position).normalized()
 			if Vector3.FORWARD.rotated(Vector3.UP, model_root.global_rotation.y).dot(to_enemy) > -0.2:
 				attack_hit.emit(enemy)
+
+func take_damage(amount: int) -> void:
+	if health <= 0 or invulnerability_timer > 0.0:
+		return
+	health = maxi(0, health - amount)
+	invulnerability_timer = 0.72
+	_update_health_hud()
+	if health <= 0:
+		_respawn()
+
+func _respawn() -> void:
+	await get_tree().create_timer(1.35).timeout
+	if not is_inside_tree():
+		return
+	global_position = spawn_position
+	velocity = Vector3.ZERO
+	health = MAX_HEALTH
+	invulnerability_timer = 1.0
+	_update_health_hud()
