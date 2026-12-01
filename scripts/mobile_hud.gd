@@ -23,6 +23,7 @@ func _ready() -> void:
 	restart_button.size = Vector2(118, 54)
 	restart_button.offset_left = -220
 	restart_button.offset_right = -102
+	restart_button.offset_bottom = -286
 	restart_button.visible = false
 	_add_move_pad(root)
 
