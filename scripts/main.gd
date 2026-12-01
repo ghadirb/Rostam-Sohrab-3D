@@ -14,7 +14,7 @@ var clue_found := false
 var saved_chapter_complete := false
 var objective_label: Label
 var message_label: Label
-var mobile_hud: CanvasLayer
+var mobile_hud
 var clue_marker: MeshInstance3D
 var camp_fire_light: OmniLight3D
 var camp_flame: MeshInstance3D
@@ -29,7 +29,7 @@ func _ready() -> void:
 	player.name = "Rostam"
 	player.position = Vector3(0, 0.15, 13)
 	add_child(player)
-	player.attack_hit.connect(_on_player_attack_hit)
+	player.connect("attack_hit", Callable(self, "_on_player_attack_hit"))
 	_spawn_raiders()
 	_build_hud()
 	var saved_progress := ConfigFile.new()
@@ -237,7 +237,8 @@ func _pulse_action(action: String, duration: float) -> void:
 func _on_player_attack_hit(enemy: Node) -> void:
 	if not is_instance_valid(enemy) or not enemy.is_in_group("raider") or enemy.is_queued_for_deletion():
 		return
-	enemy.take_damage(1)
+	if enemy.has_method("take_damage"):
+		enemy.call("take_damage", 1)
 	if enemy.is_queued_for_deletion():
 		raiders_defeated += 1
 		objective_label.text = "هدف: پاک‌سازی گذرگاه  |  %d/%d" % [raiders_defeated, REQUIRED_RAIDERS]
