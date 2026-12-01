@@ -4,11 +4,18 @@ const PlayerController = preload("res://scripts/player_controller.gd")
 const RaiderController = preload("res://scripts/raider_controller.gd")
 const MobileHUD = preload("res://scripts/mobile_hud.gd")
 
+const CLUE_POSITION := Vector3(0, 0.0, -32.0)
+const REQUIRED_RAIDERS := 3
+
 var player: CharacterBody3D
 var raiders_defeated := 0
-var objective_complete := false
+var raiders_cleared := false
+var clue_found := false
 var objective_label: Label
 var message_label: Label
+var mobile_hud: CanvasLayer
+var clue_marker: MeshInstance3D
+var message_timer := 0.0
 
 func _ready() -> void:
 	_build_atmosphere()
@@ -18,11 +25,19 @@ func _ready() -> void:
 	player.name = "Rostam"
 	player.position = Vector3(0, 0.15, 13)
 	add_child(player)
-	player.connect("attack_hit", Callable(self, "_on_player_attack_hit"))
+	player.attack_hit.connect(_on_player_attack_hit)
 	_spawn_raiders()
 	_build_hud()
 	_show_message("گذرگاه گرگ‌سنگ | پیام‌رسان کاروان ناپدید شده است")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _process(delta: float) -> void:
+	if message_timer > 0.0:
+		message_timer = maxf(0.0, message_timer - delta)
+		if message_timer == 0.0 and is_instance_valid(message_label) and not clue_found:
+			message_label.text = ""
+	if Input.is_action_just_pressed("interact"):
+		_try_interact()
 
 func _build_atmosphere() -> void:
 	var world := WorldEnvironment.new()
@@ -52,11 +67,12 @@ func _build_atmosphere() -> void:
 	sun.directional_shadow_max_distance = 55.0
 	add_child(sun)
 
-func _mat(color: Color, roughness := 0.9) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = roughness
-	return m
+func _mat(color: Color, roughness := 0.9, metallic := 0.0) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	return material
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
@@ -69,14 +85,14 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material) -> Me
 	return instance
 
 func _build_landscape() -> void:
-	var earth := _mat(Color(0.31, 0.24, 0.17))
 	var ground_mesh := PlaneMesh.new()
 	ground_mesh.size = Vector2(100, 100)
 	var ground := MeshInstance3D.new()
 	ground.mesh = ground_mesh
-	ground.material_override = earth
+	ground.material_override = _mat(Color(0.31, 0.24, 0.17))
 	ground.position.y = -0.12
 	add_child(ground)
+
 	var ground_body := StaticBody3D.new()
 	ground_body.position.y = -0.18
 	var ground_shape := CollisionShape3D.new()
@@ -103,10 +119,10 @@ func _build_landscape() -> void:
 	var scrub_mat := _mat(Color(0.19, 0.23, 0.13))
 	for i in range(34):
 		var shrub := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.55
-		sm.height = 0.8
-		shrub.mesh = sm
+		var shrub_mesh := SphereMesh.new()
+		shrub_mesh.radius = 0.55
+		shrub_mesh.height = 0.8
+		shrub.mesh = shrub_mesh
 		shrub.material_override = scrub_mat
 		shrub.position = Vector3(randf_range(-18, 18), 0.15, randf_range(-30, 20))
 		shrub.scale = Vector3(randf_range(0.7, 1.5), randf_range(0.5, 1.1), randf_range(0.7, 1.4))
@@ -124,6 +140,7 @@ func _build_ruins_and_camp() -> void:
 		_box(self, Vector3(4.0, 0.18, 3.2), Vector3(x, 0.15, -29.0), cloth)
 		var pole := _box(self, Vector3(0.12, 2.8, 0.12), Vector3(x, 1.4, -29.0), dark_stone)
 		pole.rotation.z = 0.04
+
 	var fire := OmniLight3D.new()
 	fire.position = Vector3(0, 1.2, -26)
 	fire.light_color = Color(1.0, 0.34, 0.08)
@@ -131,24 +148,27 @@ func _build_ruins_and_camp() -> void:
 	fire.omni_range = 9
 	add_child(fire)
 	var flame := MeshInstance3D.new()
-	var fm := SphereMesh.new()
-	fm.radius = 0.42
-	flame.mesh = fm
+	var flame_mesh := SphereMesh.new()
+	flame_mesh.radius = 0.42
+	flame.mesh = flame_mesh
 	flame.material_override = _mat(Color(1.0, 0.30, 0.035), 0.4)
 	flame.position = Vector3(0, 0.5, -26)
 	add_child(flame)
-	var marker := MeshInstance3D.new()
+
+	clue_marker = MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.48
 	torus.outer_radius = 0.62
-	marker.mesh = torus
-	marker.material_override = _mat(Color(0.95, 0.68, 0.24), 0.3)
-	marker.position = Vector3(0, 0.12, -32)
-	marker.rotation.x = PI / 2
-	add_child(marker)
+	clue_marker.mesh = torus
+	var marker_material := _mat(Color(0.38, 0.32, 0.19), 0.3, 0.5)
+	clue_marker.material_override = marker_material
+	clue_marker.position = CLUE_POSITION + Vector3(0, 0.12, 0)
+	clue_marker.rotation.x = PI / 2.0
+	clue_marker.visible = false
+	add_child(clue_marker)
 
 func _spawn_raiders() -> void:
-	for i in range(3):
+	for i in range(REQUIRED_RAIDERS):
 		var raider := RaiderController.new()
 		raider.position = Vector3(-5.0 + i * 5.0, 0.1, -4.0 - (i % 2) * 4.0)
 		raider.target = player
@@ -172,22 +192,27 @@ func _build_hud() -> void:
 
 	message_label = Label.new()
 	message_label.position = Vector2(22, 55)
+	message_label.size = Vector2(900, 64)
+	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	message_label.add_theme_font_size_override("font_size", 18)
 	message_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48))
 	root.add_child(message_label)
 
 	var help := Label.new()
-	help.text = "WASD حرکت  •  کلیک راست + حرکت ماوس: چرخش دوربین  •  F: ضربه  •  Space: پرش  •  Shift: جاخالی"
-	help.position = Vector2(22, 86)
+	help.text = "WASD حرکت  •  راست‌کلیک + حرکت ماوس: دوربین  •  F ضربه  •  Space پرش  •  Shift جاخالی  •  E بررسی"
+	help.position = Vector2(22, 92)
+	help.size = Vector2(900, 28)
 	help.add_theme_font_size_override("font_size", 14)
 	help.add_theme_color_override("font_color", Color(0.88, 0.84, 0.75))
 	root.add_child(help)
 
-	var hud := MobileHUD.new()
-	layer.add_child(hud)
-	hud.attack_pressed.connect(func(): _pulse_action("attack", 0.16))
-	hud.jump_pressed.connect(func(): _pulse_action("jump", 0.12))
-	hud.dodge_pressed.connect(func(): _pulse_action("dodge", 0.22))
+	mobile_hud = MobileHUD.new()
+	layer.add_child(mobile_hud)
+	mobile_hud.attack_pressed.connect(func(): _pulse_action("attack", 0.16))
+	mobile_hud.jump_pressed.connect(func(): _pulse_action("jump", 0.12))
+	mobile_hud.dodge_pressed.connect(func(): _pulse_action("dodge", 0.22))
+	mobile_hud.interact_pressed.connect(_try_interact)
+	mobile_hud.set_interact_visible(false)
 
 func _pulse_action(action: String, duration: float) -> void:
 	Input.action_press(action)
@@ -195,18 +220,45 @@ func _pulse_action(action: String, duration: float) -> void:
 	Input.action_release(action)
 
 func _on_player_attack_hit(enemy: Node) -> void:
-	if enemy.is_in_group("raider") and not enemy.is_queued_for_deletion():
-		enemy.take_damage(1)
-		if enemy.is_queued_for_deletion():
-			raiders_defeated += 1
-			objective_label.text = "هدف: پاک‌سازی گذرگاه  |  %d/3" % raiders_defeated
-			if raiders_defeated >= 3:
-				objective_complete = true
-				_show_message("گذرگاه امن شد. ردّی از سهراب در اردوگاه پیدا می‌شود...")
-				objective_label.text = "مرحلهٔ نخست تکمیل شد  |  به نشان طلایی اردوگاه نزدیک شو"
+	if not is_instance_valid(enemy) or not enemy.is_in_group("raider") or enemy.is_queued_for_deletion():
+		return
+	enemy.take_damage(1)
+	if enemy.is_queued_for_deletion():
+		raiders_defeated += 1
+		objective_label.text = "هدف: پاک‌سازی گذرگاه  |  %d/%d" % [raiders_defeated, REQUIRED_RAIDERS]
+		if raiders_defeated >= REQUIRED_RAIDERS:
+			raiders_cleared = true
+			clue_marker.visible = true
+			var marker_material := clue_marker.material_override as StandardMaterial3D
+			marker_material.emission_enabled = true
+			marker_material.emission = Color(0.9, 0.48, 0.12)
+			marker_material.emission_energy_multiplier = 1.8
+			objective_label.text = "هدف: نشان طلایی اردوگاه را بررسی کن"
+			mobile_hud.set_interact_visible(true)
+			_show_message("راهزنان شکست خوردند. به نشان درخشان کنار آتش برو و آن را بررسی کن.")
+
+func _try_interact() -> void:
+	if clue_found:
+		return
+	if not raiders_cleared:
+		_show_message("ابتدا باید راهزنان گذرگاه را شکست بدهی.")
+		return
+	var player_position := Vector2(player.global_position.x, player.global_position.z)
+	var clue_position := Vector2(CLUE_POSITION.x, CLUE_POSITION.z)
+	if player_position.distance_to(clue_position) > 3.8:
+		_show_message("به نشان طلایی کنار آتش نزدیک‌تر شو.")
+		return
+	clue_found = true
+	objective_label.text = "فصل اول تکمیل شد  |  نشان سهراب پیدا شد"
+	mobile_hud.set_interact_visible(false)
+	_show_message("در میان خاکسترها، نشان پهلوانی جوان را یافتی. پشت آن نامی حک شده بود: سهراب. این سرنخ، آغاز سفری دشوار است.")
+	var marker_material := clue_marker.material_override as StandardMaterial3D
+	marker_material.emission_energy_multiplier = 0.0
+	clue_marker.visible = false
 
 func _show_message(value: String) -> void:
-	if message_label:
+	if is_instance_valid(message_label):
 		message_label.text = value
+		message_timer = 7.0
 	else:
 		call_deferred("_show_message", value)
