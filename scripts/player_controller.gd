@@ -201,7 +201,8 @@ func _attack() -> void:
 	tween.tween_property(weapon, "rotation:z", original + 1.75, 0.12)
 	tween.tween_property(weapon, "rotation:z", original - 0.25, 0.12)
 	tween.tween_property(weapon, "rotation:z", original, 0.18)
-	for enemy in get_tree().get_nodes_in_group("raider"):
+	for candidate in get_tree().get_nodes_in_group("raider"):
+		var enemy := candidate as Node3D
 		if is_instance_valid(enemy) and global_position.distance_to(enemy.global_position) <= ATTACK_RANGE:
 			var to_enemy := (enemy.global_position - global_position).normalized()
 			if Vector3.FORWARD.rotated(Vector3.UP, model_root.global_rotation.y).dot(to_enemy) > -0.2:
