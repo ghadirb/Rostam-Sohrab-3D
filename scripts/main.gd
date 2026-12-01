@@ -21,6 +21,8 @@ var camp_flame: MeshInstance3D
 var ambience_time := 0.0
 var message_timer := 0.0
 var title_overlay: Control
+var title_layer: CanvasLayer
+var hud_layer: CanvasLayer
 
 func _ready() -> void:
 	_build_atmosphere()
@@ -49,10 +51,13 @@ func _build_title_screen() -> void:
 	for enemy in get_tree().get_nodes_in_group("raider"):
 		enemy.set_physics_process(false)
 	mobile_hud.visible = false
+	title_layer = CanvasLayer.new()
+	title_layer.layer = 100
+	add_child(title_layer)
 	title_overlay = Control.new()
 	title_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	title_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(title_overlay)
+	title_layer.add_child(title_overlay)
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.color = Color(0.025, 0.035, 0.055, 0.78)
@@ -110,12 +115,18 @@ func _build_title_screen() -> void:
 	column.add_child(hint)
 
 func _start_game() -> void:
-	if is_instance_valid(title_overlay):
-		title_overlay.queue_free()
+	if is_instance_valid(title_layer):
+		title_layer.queue_free()
+	_set_hud_visible(true)
 	player.set_physics_process(true)
 	for enemy in get_tree().get_nodes_in_group("raider"):
 		enemy.set_physics_process(true)
 	mobile_hud.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _set_hud_visible(value: bool) -> void:
+	if is_instance_valid(hud_layer):
+		hud_layer.visible = value
 
 func _process(delta: float) -> void:
 	ambience_time += delta
@@ -270,10 +281,11 @@ func _spawn_raiders() -> void:
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
+	hud_layer = layer
 	add_child(layer)
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_PASS
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
 
 	objective_label = Label.new()
